@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.env
+.env.*
+
+# Local measurements and generated files
+/data/
+/artifacts/
+/output/
+/tmp/
+/.codex-attachments/
+/static/analysis-runtime.json
+/static/wafer-iv-assets/
+/static/wafer-iv.html
+/static/wafer-iv.css
+/static/wafer-iv.js
+
+# Lab-specific reports and standalone utilities
+/docs/cv-setup-*-20261203.md
+/docs/qc-sweep-profile-reference.json
+/docs/qc-sweep-spec-review-20260205.md
+/scripts/assemble_capability_slides.py
+/scripts/build_november_report.py
+/scripts/capability_*.py
+/scripts/compare_vgl_scans.py
+/scripts/lc2_wafer_iv_overview.py
+/scripts/live_2470_resistance.py
+/scripts/november_*.py
+/scripts/validate_completed_cv_pixels.py
+/tests/test_compare_vgl_scans.py
+/tests/test_completed_cv_pixels_validator.py

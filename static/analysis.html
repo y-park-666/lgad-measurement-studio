@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#020604">
+  <title>LGAD · Results Analysis</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/analysis.css">
+  <script src="/analysis.js" defer></script>
+</head>
+<body class="analysis-page">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="wordmark">LGAD <span>/</span> <strong>MEASUREMENT STUDIO</strong><span class="version">ANALYSIS</span></div>
+      <div class="topbar-right"><span id="analysis-connection" class="connection"><i></i>Connecting to data</span><span class="date" id="analysis-date"></span></div>
+    </header>
+    <nav class="workspace-tabs" aria-label="Measurement workspaces"><a href="/">Matrix</a><a href="/single-pad">Single pad</a><a href="/resistance">Resistance</a><a href="/four-point.html">4-point</a><a href="/analysis" class="active" aria-current="page">Results analysis</a></nav>
+    <main class="analysis-main">
+      <section class="page-heading">
+        <div><div class="eyebrow">MEASUREMENT INTELLIGENCE</div><h1>Results analysis<span class="title-dot">.</span></h1><p>Separate C–V depletion and I–V leakage workspaces, using saved measurement files.</p></div>
+        <a class="button analysis-back" href="/">← Measurement workspace</a>
+      </section>
+      <div class="analysis-kind-tabs" role="tablist" aria-label="Analysis workspace">
+        <button type="button" id="analysis-tab-cv" role="tab" aria-selected="true" aria-controls="analysis-workspace" data-kind="CV"><span>C–V analysis</span><small>DEPLETION · Vgl UNIFORMITY</small></button>
+        <button type="button" id="analysis-tab-iv" role="tab" aria-selected="false" aria-controls="analysis-workspace" data-kind="IV"><span>I–V analysis</span><small>LEAKAGE · BREAKDOWN DIAGNOSTICS</small></button>
+      </div>
+      <div id="analysis-workspace" role="tabpanel" aria-labelledby="analysis-tab-cv">
+      <div id="analysis-message" class="analysis-message" role="status" aria-live="polite" hidden></div>
+      <section class="panel analysis-source" aria-labelledby="source-title">
+        <div class="panel-heading"><h2 id="source-title">Data source</h2><span class="analysis-status" id="source-status">LOCAL FILES</span></div>
+        <div class="analysis-session-search">
+          <label class="analysis-field" for="session-search">Search sessions<input type="search" id="session-search" placeholder="Sensor, date, scan type, run ID…" autocomplete="off" aria-controls="session-select comparison-select" aria-describedby="session-search-count"></label>
+          <button type="button" class="button" id="session-search-clear" disabled>Clear search</button>
+          <span class="subtle" id="session-search-count" role="status" aria-live="polite" aria-atomic="true">Scanning local results…</span>
+        </div>
+        <div class="analysis-source-grid">
+          <label class="analysis-field source-primary">Measurement session<select id="session-select" disabled><option value="">Scanning local results…</option></select></label>
+          <label class="analysis-field">Compare with<select id="comparison-select" disabled><option value="">No comparison</option></select></label>
+          <div class="analysis-source-actions"><button type="button" class="button" id="rescan-button">↻ Rescan</button><button type="button" class="button" id="import-button">↑ Import TXT / CSV</button><input type="file" id="import-files" accept=".txt,.csv,.dat,.tsv" multiple hidden></div>
+        </div>
+        <div class="analysis-provenance"><span id="session-description">Reading the configured result directories.</span><span id="session-path" class="analysis-path"></span></div>
+        <details class="analysis-roots"><summary>Source directories</summary><div id="source-roots"></div><p>Imported files are analyzed locally. This page does not connect to instruments.</p></details>
+      </section>
+      <section class="panel analysis-controls" aria-label="Analysis settings">
+        <form id="analysis-form">
+          <div class="analysis-control-grid">
+            <label class="analysis-field" data-analysis-kind="IV">Current channel<select id="current-channel"><option value="smu">SMU current</option><option value="pau">PAU current</option></select></label>
+            <label class="analysis-field">Voltage axis<select id="voltage-axis"><option value="measured">Measured voltage</option><option value="command">Command voltage</option></select></label>
+            <label class="analysis-field">Reference bias <span class="analysis-unit">V</span><input id="reference-voltage" type="number" min="0" max="10000" step="any" value="50" required></label>
+            <label class="analysis-field" data-analysis-kind="IV">Current threshold <span class="analysis-unit">µA</span><input id="threshold-current" type="number" min="0.000001" step="any" value="1" required></label>
+            <label class="analysis-field">Sweep branch<select id="sweep-branch"><option value="outward">Outward sweep</option><option value="return">Return sweep</option><option value="all">All acquired branches</option></select></label>
+            <button type="submit" class="button primary" id="analyze-button" disabled>Analyze session <span aria-hidden="true">↗</span></button>
+          </div>
+          <details class="analysis-advanced" data-analysis-kind="IV"><summary>Advanced diagnostics</summary><div class="analysis-advanced-fields"><label class="analysis-field">K factor threshold<input id="k-threshold" type="number" min="0.001" step="any" value="20" required></label><label class="analysis-field">Minimum K bias <span class="analysis-unit">V</span><input id="k-min-voltage" type="number" min="0" step="any" value="100" required></label><p>K candidates and current thresholds are operational diagnostics. They do not confirm physical breakdown or compliance.</p></div></details>
+          <details class="analysis-advanced analysis-cv-settings" data-analysis-kind="CV"><summary>Depletion fit settings</summary>
+            <div class="analysis-cv-fit-controls">
+              <label class="analysis-field">Fit windows<select id="cv-fit-mode"><option value="auto">Automatic three-region fit</option><option value="manual">Manual voltage windows</option></select></label>
+              <label class="analysis-field">Minimum region R²<input id="cv-min-r2" type="number" min="0" max="1" step="0.01" value="0.95" required></label>
+              <p>Fits use 1/C² versus |bias|. Flagged results remain provisional; fit-window sensitivity is not a statistical error bar.</p>
+            </div>
+            <div id="cv-manual-windows" class="analysis-cv-window-grid" hidden>
+              <fieldset><legend>1 · Before gain-layer depletion</legend><label>From |V|<input id="cv-window-1-min" type="number" min="0" step="any" value="30"></label><label>To |V|<input id="cv-window-1-max" type="number" min="0" step="any" value="45"></label></fieldset>
+              <fieldset><legend>2 · Bulk depletion slope</legend><label>From |V|<input id="cv-window-2-min" type="number" min="0" step="any" value="49"></label><label>To |V|<input id="cv-window-2-max" type="number" min="0" step="any" value="51"></label></fieldset>
+              <fieldset><legend>3 · After full depletion</legend><label>From |V|<input id="cv-window-3-min" type="number" min="0" step="any" value="54"></label><label>To |V|<input id="cv-window-3-max" type="number" min="0" step="any" value="60"></label></fieldset>
+            </div>
+          </details>
+        </form>
+      </section>
+      <section class="analysis-summary" aria-label="Session summary">
+        <div class="panel analysis-stat"><span>OBSERVED TRACES</span><strong id="stat-traces">—</strong><small id="stat-coverage">Waiting for a session</small></div>
+        <div class="panel analysis-stat"><span>ACQUIRED POINTS</span><strong id="stat-points">—</strong><small id="stat-branch">Outward sweep</small></div>
+        <div class="panel analysis-stat"><span id="stat-current-label">MEDIAN |I| AT 200 V</span><strong id="stat-current">—</strong><small id="stat-current-detail">Within the measured range only</small></div>
+        <div class="panel analysis-stat"><span id="stat-crossings-label">DEPLETION FITS</span><strong id="stat-crossings">—</strong><small id="stat-crossings-detail">Unknown values remain unclassified</small></div>
+      </section>
+      <div id="analysis-warnings" class="analysis-warnings" hidden></div>
+      <section class="panel analysis-cv-panel" id="cv-group-panel" data-analysis-kind="CV" hidden>
+        <div class="panel-heading"><div><h2>Row / column Vgl profiles</h2><p>Effective depletion voltages from separately measured aggregate C–V curves.</p></div><div class="analysis-chart-exports"><button type="button" class="button compact cv-export" data-chart="vgl_profiles" data-format="svg">SVG ↓</button><button type="button" class="button compact cv-export" data-chart="vgl_profiles" data-format="png">PNG ↓</button></div></div>
+        <div class="analysis-cv-profile-grid"><div><div class="analysis-profile-caption"><span>ROWS · A–P</span><span id="cv-row-stat">—</span></div><canvas id="cv-row-profile" role="img" aria-label="Effective Vgl by row"></canvas></div><div><div class="analysis-profile-caption"><span>COLUMNS · 00–15</span><span id="cv-column-stat">—</span></div><canvas id="cv-column-profile" role="img" aria-label="Effective Vgl by column"></canvas></div></div>
+        <p class="analysis-chart-note">Filled markers: valid fit · hollow markers: provisional fit · whiskers: fit-window sensitivity when available. Row and column distributions describe groups of PADs.</p>
+      </section>
+      <div class="analysis-visual-grid">
+        <section class="panel analysis-chart-panel" aria-labelledby="plot-title">
+          <div class="panel-heading"><div><h2 id="plot-title">Measured I–V curves</h2><p id="plot-subtitle">Choose a session to inspect its raw traces.</p></div><span class="analysis-status" id="curve-count">0 SELECTED</span></div>
+          <div class="analysis-chart-toolbar"><label class="analysis-field">View<select id="chart-kind"><option value="iv">I–V current</option><option value="k">K factor</option><option value="tracking">Voltage tracking</option></select></label><label class="analysis-check"><input type="checkbox" id="log-y" checked>Log Y</label><div class="analysis-chart-exports"><button type="button" class="button compact" id="export-svg" disabled>SVG ↓</button><button type="button" class="button compact" id="export-png" disabled>PNG ↓</button></div></div>
+          <div class="analysis-canvas-wrap" id="main-chart-wrap"><canvas id="main-chart" role="img" aria-label="Measurement curve plot"></canvas><div class="analysis-plot-tooltip" id="plot-tooltip" hidden></div><div class="analysis-chart-empty" id="chart-empty">Select a measurement session to display curves.</div></div>
+          <div class="analysis-legend-heading"><span id="legend-note">TRACE OVERLAYS</span><div><button type="button" class="analysis-text-button" id="select-first">First 8</button><button type="button" class="analysis-text-button" id="select-all">All</button><button type="button" class="analysis-text-button" id="select-none">None</button></div></div>
+          <div class="analysis-legend" id="trace-legend"></div>
+          <p class="analysis-chart-note" id="chart-note">Curves keep acquisition order. Missing values are never extrapolated.</p>
+        </section>
+        <section class="panel analysis-map-panel" aria-labelledby="map-title">
+          <div class="panel-heading"><div><h2 id="map-title">Channel metric map</h2><p id="map-subtitle">Observed values, with missing channels left empty.</p></div></div>
+          <div class="analysis-map-toolbar"><label class="analysis-field">Metric<select id="map-metric"><option value="current">Current at reference bias</option><option value="threshold">Current threshold voltage</option><option value="k">K candidate voltage</option></select></label></div>
+          <div id="channel-map" class="analysis-channel-map"><p class="analysis-empty">No channel data loaded.</p></div>
+          <div class="analysis-scale" id="map-scale" hidden><span id="map-scale-min"></span><i></i><span id="map-scale-max"></span></div>
+          <p class="analysis-map-key"><span class="analysis-na-swatch"></span>NA / not observed <span class="analysis-selection-swatch"></span>Selected curve</p>
+          <p class="analysis-chart-note" id="map-note">Click a channel to toggle its curve. Group measurements stay grouped.</p>
+        </section>
+      </div>
+      <div class="analysis-cv-detail-grid" data-analysis-kind="CV">
+        <section class="panel analysis-cv-fit-panel" id="cv-fit-panel" aria-labelledby="cv-fit-title">
+          <div class="panel-heading"><div><h2 id="cv-fit-title">Depletion fit review</h2><p>Inspect the three linear regions and their intersections for one trace.</p></div></div>
+          <div class="analysis-cv-fit-selector"><label class="analysis-field">Trace<select id="cv-fit-trace"><option value="">No C–V data loaded</option></select></label><span class="analysis-fit-badge" id="cv-fit-status">NO FIT</span></div>
+          <div class="analysis-cv-fit-canvas"><canvas id="cv-fit-chart" role="img" aria-label="Inverse C squared linear fits and depletion intersections"></canvas></div>
+          <div id="cv-fit-values" class="analysis-cv-fit-values"></div><p class="analysis-chart-note" id="cv-fit-flags">Choose a measured C–V session.</p>
+        </section>
+        <section class="panel analysis-cv-projection-panel" id="cv-projection-panel" aria-labelledby="cv-projection-title">
+          <div class="panel-heading"><div><h2 id="cv-projection-title">Row + column Vgl estimate</h2><p>Spatial projection · individual PAD Vgl is not measured here.</p></div><div class="analysis-chart-exports"><button type="button" class="button compact cv-export" data-chart="vgl_projection" data-format="svg">SVG ↓</button><button type="button" class="button compact cv-export" data-chart="vgl_projection" data-format="png">PNG ↓</button></div></div>
+          <div id="cv-projection-map" class="analysis-channel-map"><p class="analysis-empty">Both row and column scans are required.</p></div>
+          <div class="analysis-scale" id="cv-projection-scale" hidden><span id="cv-projection-min"></span><i></i><span id="cv-projection-max"></span></div>
+          <p class="analysis-chart-note" id="cv-projection-note">An additive row/column model estimates spatial trends. It cannot recover independent PAD values or local defects.</p>
+        </section>
+      </div>
+      <section class="panel analysis-distribution-panel" aria-labelledby="distribution-title">
+        <div class="panel-heading"><div><h2 id="distribution-title">Metric distribution</h2><p id="distribution-subtitle">All observed traces in this session, independent of the overlay selection.</p></div><div class="analysis-distribution-actions"><label class="analysis-check" id="distribution-log-control"><input type="checkbox" id="distribution-log" checked>Log current bins</label><button type="button" class="button compact cv-export" data-analysis-kind="CV" data-chart="vgl_distribution" data-format="svg">SVG ↓</button><button type="button" class="button compact cv-export" data-analysis-kind="CV" data-chart="vgl_distribution" data-format="png">PNG ↓</button></div></div>
+        <div class="analysis-distribution-wrap"><canvas id="distribution-chart" role="img" aria-label="Distribution of channel metrics"></canvas><p id="distribution-empty" class="analysis-chart-empty">No metric values available.</p></div>
+      </section>
+      <section class="panel analysis-table-panel" aria-labelledby="table-title">
+        <div class="panel-heading"><div><h2 id="table-title">Per-trace measurements</h2><p id="table-subtitle">Exact derived metrics, with censored and missing values identified.</p></div><button type="button" class="button" id="export-csv" disabled>Export summary CSV ↓</button></div>
+        <div class="analysis-table-toolbar"><label class="analysis-search">Search channels<input type="search" id="trace-search" placeholder="Label, row, column, source…" autocomplete="off"></label><label class="analysis-field">Sort by<select id="trace-sort"><option value="label">Channel / target</option><option value="current_desc">Current: high to low</option><option value="current_asc">Current: low to high</option><option value="threshold">Threshold voltage</option></select></label><label class="analysis-check"><input type="checkbox" id="selected-only">Selected only</label><span class="subtle" id="table-count">0 traces</span></div>
+        <div class="analysis-table-scroll"><table class="analysis-table"><thead><tr><th scope="col">Plot</th><th scope="col">Trace / source</th><th scope="col" id="table-reference">|I| at 200 V</th><th scope="col" id="table-threshold">Vgl</th><th scope="col" id="table-k">Vfd · total bias</th><th scope="col">Max reverse bias</th><th scope="col" id="table-current">Fit status</th><th scope="col">Points</th><th scope="col">Diagnostics</th></tr></thead><tbody id="metrics-table"><tr><td colspan="9" class="analysis-empty">Choose a session to load derived metrics.</td></tr></tbody></table></div>
+      </section>
+      <details class="panel analysis-method" open>
+        <summary><span>Reference & analysis method</span><span class="subtle">PROVENANCE · LIMITS · REPRODUCIBILITY</span></summary>
+        <div class="analysis-method-body"><div><h3>Torino ETL QA/QC reference</h3><p>Curve overlays, diagnostic K factors, location metrics, distributions, and session comparisons were informed by the <a id="reference-link" href="https://github.com/icosivi/Torino_ETL_QAQC/tree/98653e1cbb8a5daa170a6745c03bf7fa3291c733" target="_blank" rel="noopener noreferrer">Torino ETL QA/QC analysis notebooks ↗</a>.</p><p><a href="https://github.com/icosivi/Torino_ETL_QAQC/tree/PRE-SERIE_FBK_ETL-site_QC-TS" target="_blank" rel="noopener noreferrer">QC test-structure C–V and Vgl uniformity notebooks ↗</a></p><p class="analysis-path">I–V branch: PRE-SERIE_FBK_ETL-site_16x16<br>Commit: <span id="reference-commit">98653e1cbb8a5daa170a6745c03bf7fa3291c733</span></p><p>The source repository’s wafer maps do not define this instrument’s channel wiring. This page maps only the explicit target identifiers in measured files.</p></div><div><h3>Interpretation</h3><ul id="methodology-list"><li>Measured reverse bias (−V for KNU data) is the default physical axis. Current magnitude is used for logarithmic plots; linear views preserve current sign.</li><li>Reference values are interpolated only within a measured sweep branch. Out-of-range values remain unavailable.</li><li>K = (V / I) × dI/dV. A threshold crossing is a candidate diagnostic, not a confirmed breakdown voltage.</li><li>Current-limiting flags are suspected behavior, not recorded compliance status or a defect classification.</li><li>SMU and PAU channels remain separate. Row and column currents are not divided across pixels.</li><li>No fixed temperature correction or Torino acceptance thresholds are applied. Missing data are not classified as good or bad.</li><li>C–V depletion analysis uses three linear regions of 1/C². Vgl is the first intersection and Vfd the second intersection at total bias magnitude. Fit quality and window sensitivity are retained.</li><li>Row and column Vgl are effective aggregate values. The additive spatial projection is an estimate; it is not an individual-PAD measurement or a QC uniformity verdict.</li></ul></div></div>
+      </details>
+      </div>
+      <footer class="analysis-footer"><span>LGAD MEASUREMENT STUDIO / LOCAL ANALYSIS</span><span>Raw data retained · No instrument output</span></footer>
+    </main>
+  </div>
+</body>
+</html>

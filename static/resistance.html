@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020604">
+  <title>LGAD · 저항 측정</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/resistance.css">
+  <script src="/resistance.js" defer></script>
+</head>
+<body class="resistance-page">
+  <header class="topbar">
+    <div class="wordmark">LGAD <span>/</span> <strong>MEASUREMENT STUDIO</strong></div>
+    <div class="topbar-right">
+      <span id="resistance-server" class="connection" role="status"><i aria-hidden="true"></i><span>서버 확인 중</span></span>
+    </div>
+  </header>
+  <nav class="workspace-tabs" aria-label="측정 작업 공간">
+    <a href="/">Matrix</a>
+    <a href="/single-pad">Single pad</a>
+    <a href="/resistance" class="active" aria-current="page">Resistance</a>
+    <a href="/four-point.html">4-point</a>
+    <a href="/analysis">Results analysis</a>
+  </nav>
+  <main class="resistance-main">
+    <div class="resistance-title">
+      <h1>저항 측정</h1>
+      <span>WK43100</span>
+    </div>
+    <div class="resistance-layout">
+      <section class="panel resistance-controls" aria-labelledby="resistance-controls-heading">
+        <div class="resistance-panel-heading">
+          <h2 id="resistance-controls-heading">측정 설정</h2>
+        </div>
+        <form id="resistance-form">
+          <fieldset id="resistance-fields">
+            <legend class="sr-only">저항 측정 조건</legend>
+            <label class="resistance-field">
+              <span>측정 종류</span>
+              <select id="resistance-kind">
+                <option value="ac_bias">DC 바이어스별 AC 저항 (Rs)</option>
+                <option value="dc">DC 저항 (Rdc)</option>
+              </select>
+            </label>
+            <label class="resistance-field">
+              <span>측정 모드</span>
+              <select id="resistance-mode">
+                <option value="simulation">시뮬레이션</option>
+                <option value="hardware">실측 · WK43100</option>
+              </select>
+            </label>
+            <label class="resistance-field">
+              <span>시료 이름 <small>선택</small></span>
+              <input id="resistance-sample-name" maxlength="100" autocomplete="off" placeholder="NPLUS 2.0 양끝 패드">
+            </label>
+            <div id="resistance-ac-fields">
+              <div class="resistance-bias-sequence" aria-label="DC 바이어스 설정 순서">
+                <span>DC 바이어스 설정 순서</span>
+                <strong>0 V <span aria-hidden="true">→</span> 0.5 V</strong>
+              </div>
+              <div class="resistance-field-pair">
+                <label class="resistance-field">
+                  <span>AC 구동 (mV RMS)</span>
+                  <input id="resistance-ac-drive" type="number" min="10" max="100" step="10" value="10" required>
+                </label>
+                <label class="resistance-field">
+                  <span>주파수 (Hz)</span>
+                  <select id="resistance-frequency">
+                    <option value="20">20</option>
+                    <option value="100">100</option>
+                    <option value="1000" selected>1,000</option>
+                    <option value="10000">10,000</option>
+                    <option value="100000">100,000</option>
+                    <option value="1000000">1,000,000</option>
+                  </select>
+                </label>
+              </div>
+              <p class="resistance-help">두 바이어스에서 같은 AC 구동과 주파수를 사용합니다.</p>
+            </div>
+            <div class="resistance-field-pair resistance-repeat-fields">
+              <label class="resistance-field" id="resistance-dc-fields" hidden>
+                <span>DC 구동 레벨</span>
+                <select id="resistance-drive" aria-describedby="resistance-drive-help">
+                  <option value="1">1 V</option>
+                  <option value="2">2 V</option>
+                </select>
+              </label>
+              <label class="resistance-field">
+                <span id="resistance-sample-label">반복 횟수 (바이어스당)</span>
+                <input id="resistance-samples" type="number" value="5" min="1" max="20" step="1" required>
+              </label>
+            </div>
+            <p class="resistance-help" id="resistance-drive-help" hidden>구동 레벨은 개방 상태 기준입니다.</p>
+            <div id="resistance-hardware" class="resistance-hardware" hidden>
+              <div class="resistance-hardware-status">
+                <span id="resistance-hardware-status" role="status">실측 상태 확인 중</span>
+                <button class="text-button" type="button" id="resistance-refresh">다시 확인</button>
+              </div>
+              <label class="resistance-confirm">
+                <input id="resistance-direct" type="checkbox" aria-describedby="resistance-wiring">
+                <span>Bias Tee와 외부 바이어스 회로를 분리했고, WK43100을 두 전극에 직접 연결했습니다.</span>
+              </label>
+            </div>
+          </fieldset>
+          <button class="button primary resistance-measure" id="resistance-measure" type="submit" disabled>시뮬레이션 시작</button>
+          <p id="resistance-feedback" class="resistance-feedback" role="status">시뮬레이션은 기기를 구동하지 않습니다.</p>
+          <p id="resistance-error" class="resistance-error" role="alert" hidden></p>
+        </form>
+        <div class="resistance-wiring" id="resistance-wiring">
+          <strong>전극 연결</strong>
+          <dl>
+            <div><dt>전극 A</dt><dd><b class="wire-h">H</b> Force + Sense</dd></div>
+            <div><dt>전극 B</dt><dd><b class="wire-l">L</b> Force + Sense</dd></div>
+          </dl>
+        </div>
+      </section>
+      <section class="panel resistance-save" aria-labelledby="resistance-save-heading">
+        <div class="resistance-panel-heading">
+          <h2 id="resistance-save-heading">자동 저장</h2>
+          <button class="button resistance-download" type="button" id="resistance-open-folder" disabled>결과 폴더 열기</button>
+        </div>
+        <div class="resistance-save-body">
+          <label class="resistance-field">
+            <span>저장 폴더</span>
+            <input id="resistance-result-path" form="resistance-form" spellcheck="false" autocomplete="off"
+              placeholder="기본 저장 폴더" aria-describedby="resistance-save-help">
+          </label>
+          <p class="resistance-help" id="resistance-save-help">비워두면 서버의 기본 폴더에 저장합니다.</p>
+          <div id="resistance-saved" class="resistance-saved" hidden>
+            <span>최근 저장 파일</span>
+            <code id="resistance-saved-path"></code>
+          </div>
+          <p id="resistance-save-feedback" class="resistance-help" role="status" hidden></p>
+        </div>
+      </section>
+      <section class="panel resistance-result" id="resistance-result" aria-labelledby="resistance-result-heading">
+        <div class="resistance-panel-heading">
+          <h2 id="resistance-result-heading">최근 결과</h2>
+          <span id="resistance-result-mode" class="resistance-result-mode" hidden></span>
+        </div>
+        <div id="resistance-ac-result">
+          <div class="resistance-ac-summary">
+            <article>
+              <div class="resistance-readout-label">0 V 바이어스 · Rs 중앙값</div>
+              <div class="resistance-reading"><span id="resistance-ac-0-value">—</span> <span id="resistance-ac-0-unit">Ω</span></div>
+              <p id="resistance-ac-0-note" class="resistance-ac-stat">—</p>
+            </article>
+            <article>
+              <div class="resistance-readout-label">0.5 V 바이어스 · Rs 중앙값</div>
+              <div class="resistance-reading"><span id="resistance-ac-1-value">—</span> <span id="resistance-ac-1-unit">Ω</span></div>
+              <p id="resistance-ac-1-note" class="resistance-ac-stat">—</p>
+            </article>
+          </div>
+          <p id="resistance-ac-result-note" class="resistance-ac-result-note">표시된 바이어스는 WK43100의 설정값입니다.</p>
+        </div>
+        <div id="resistance-dc-result" hidden>
+          <div class="resistance-readout">
+            <div class="resistance-readout-label">DC 저항 중앙값</div>
+            <div class="resistance-reading"><span id="resistance-value">—</span> <span id="resistance-unit">Ω</span></div>
+            <p id="resistance-result-note">측정을 시작하면 반복 측정값이 여기에 표시됩니다.</p>
+          </div>
+          <dl class="resistance-stats">
+            <div><dt>최솟값</dt><dd id="resistance-min">—</dd></div>
+            <div><dt>최댓값</dt><dd id="resistance-max">—</dd></div>
+            <div><dt>유효 측정</dt><dd id="resistance-count">—</dd></div>
+          </dl>
+        </div>
+        <p id="resistance-result-detail" class="resistance-result-detail" hidden></p>
+        <section class="resistance-samples-panel" aria-labelledby="resistance-sample-heading">
+          <div class="resistance-panel-heading">
+            <h3 id="resistance-sample-heading">반복 측정값</h3>
+            <button id="resistance-download" class="button resistance-download" type="button" disabled>CSV 다운로드</button>
+          </div>
+          <div class="resistance-table-scroll">
+            <table aria-labelledby="resistance-sample-heading">
+              <thead><tr><th scope="col" id="resistance-bias-column">바이어스 (V)</th><th scope="col">회차</th><th scope="col" class="resistance-table-value">저항 (Ω)</th><th scope="col">상태</th></tr></thead>
+              <tbody id="resistance-rows"><tr><td colspan="4" class="resistance-empty">측정 기록이 없습니다.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

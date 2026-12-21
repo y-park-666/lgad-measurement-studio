@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020604">
+  <title>LGAD · 4단자 저항</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/resistance.css">
+  <link rel="stylesheet" href="/four-point.css">
+  <script src="/four-point.js" defer></script>
+</head>
+<body class="resistance-page fp-page">
+  <header class="topbar">
+    <div class="wordmark">LGAD <span>/</span> <strong>MEASUREMENT STUDIO</strong></div>
+    <div class="topbar-right">
+      <span id="fp-server" class="connection" role="status"><i aria-hidden="true"></i><span>서버 확인 중</span></span>
+    </div>
+  </header>
+  <nav class="workspace-tabs" aria-label="측정 작업 공간">
+    <a href="/">Matrix</a>
+    <a href="/single-pad">Single pad</a>
+    <a href="/resistance">Resistance</a>
+    <a href="/four-point.html" class="active" aria-current="page">4-point</a>
+    <a href="/analysis">Results analysis</a>
+  </nav>
+  <main class="resistance-main fp-main">
+    <div class="resistance-title">
+      <h1>4단자 저항 측정</h1>
+      <span>Keithley 2470 · ±I 인가 · SENSE 전압 측정 · R = (V₊ − V₋) / (I₊ − I₋)</span>
+    </div>
+    <p id="fp-notice" class="notice" role="alert" hidden></p>
+    <div class="fp-layout">
+      <section class="panel fp-controls" aria-labelledby="fp-controls-heading">
+        <div class="resistance-panel-heading">
+          <h2 id="fp-controls-heading">측정 설정</h2>
+        </div>
+        <form id="fp-form" novalidate>
+          <fieldset id="fp-fields">
+            <legend class="sr-only">4단자 측정 조건</legend>
+            <label class="resistance-field">
+              <span>측정 방식</span>
+              <select id="fp-kind">
+                <option value="four_wire">4단자 (Kelvin) · SENSE로 전압 측정</option>
+                <option value="two_wire_force">2단자 비교 · FORCE로만 측정 (접촉 포함)</option>
+              </select>
+            </label>
+            <label class="resistance-field">
+              <span>측정 모드</span>
+              <select id="fp-mode">
+                <option value="simulation">시뮬레이션</option>
+                <option value="hardware">실측 · Keithley 2470</option>
+              </select>
+            </label>
+            <label class="resistance-field">
+              <span>시료 이름 <small>파일 이름에 사용</small></span>
+              <input id="fp-sample-name" maxlength="100" autocomplete="off" placeholder="NPLUS L395 W10">
+            </label>
+            <label class="resistance-field">
+              <span>전류 (nA) <small>쉼표로 구분 · 1–1000 nA · 최대 5개</small></span>
+              <input id="fp-currents" autocomplete="off" spellcheck="false" value="100" placeholder="100, 1000" aria-describedby="fp-currents-help">
+            </label>
+            <p class="resistance-help fp-tight" id="fp-currents-help">각 전류를 +I, −I로 번갈아 인가합니다. 기본 100 nA, 필요하면 1000 nA(1 µA)를 추가하세요.</p>
+            <div class="resistance-field-pair fp-pair">
+              <label class="resistance-field">
+                <span>V limit (V)</span>
+                <input id="fp-v-limit" type="number" min="0.02" max="10" step="0.01" value="1" required>
+              </label>
+              <label class="resistance-field">
+                <span>NPLC</span>
+                <input id="fp-nplc" type="number" min="0.01" max="10" step="0.01" value="1" required>
+              </label>
+            </div>
+            <div class="resistance-field-pair fp-pair">
+              <label class="resistance-field">
+                <span>반복 (± 쌍)</span>
+                <input id="fp-cycles" type="number" min="1" max="10" step="1" value="3" required>
+              </label>
+              <label class="resistance-field">
+                <span>단계당 판독</span>
+                <input id="fp-reads" type="number" min="1" max="20" step="1" value="5" required>
+              </label>
+            </div>
+            <div class="resistance-field-pair fp-pair">
+              <label class="resistance-field">
+                <span>안정화 대기 (s)</span>
+                <input id="fp-settle" type="number" min="0.1" max="5" step="0.1" value="0.5" required>
+              </label>
+              <div class="fp-plan" aria-live="polite">
+                <span>예상</span>
+                <strong id="fp-plan">—</strong>
+              </div>
+            </div>
+            <div id="fp-hardware" class="resistance-hardware" hidden>
+              <div class="resistance-hardware-status">
+                <span id="fp-hardware-status" role="status">실측 상태 확인 중</span>
+                <button class="text-button" type="button" id="fp-refresh">다시 확인</button>
+              </div>
+              <label class="resistance-field fp-resource">
+                <span>SMU 주소</span>
+                <input id="fp-resource" autocomplete="off" spellcheck="false" value="GPIB0::18::INSTR">
+              </label>
+              <label class="resistance-confirm">
+                <input id="fp-wiring" type="checkbox" aria-describedby="fp-wiring-block">
+                <span>앞판 배선을 확인했습니다: I1→FORCE HI, I2→FORCE LO, V1→SENSE HI, V2→SENSE LO. 2470 OUTPUT은 꺼져 있습니다.</span>
+              </label>
+              <label class="resistance-confirm">
+                <input id="fp-adapter-reset" type="checkbox" checked>
+                <span>GPIB 어댑터가 열 때 응답하지 않으면 USB 재설정 후 한 번 다시 시도 (계측기에 명령을 보내기 전 단계에서만)</span>
+              </label>
+              <label class="resistance-confirm">
+                <input id="fp-local" type="checkbox" checked>
+                <span>측정 후 앞판을 LOCAL로 돌려놓기 (GTL, 실기기 미검증 · 실패해도 측정에는 영향 없음)</span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="fp-actions">
+            <button class="button primary resistance-measure" id="fp-measure" type="submit" disabled>시뮬레이션 시작</button>
+            <button class="button stop fp-stop" id="fp-stop" type="button" disabled>중지</button>
+          </div>
+          <p id="fp-feedback" class="resistance-feedback" role="status">시뮬레이션은 기기를 구동하지 않습니다.</p>
+          <p id="fp-error" class="resistance-error" role="alert" hidden></p>
+        </form>
+        <div class="resistance-wiring" id="fp-wiring-block">
+          <strong>앞판 배선</strong>
+          <dl class="fp-wiring-list">
+            <div><dt>I1 <small>안쪽 패드</small></dt><dd><b class="wire-h">FORCE HI</b></dd></div>
+            <div><dt>I2 <small>안쪽 패드</small></dt><dd><b class="wire-l">FORCE LO</b></dd></div>
+            <div><dt>V1 <small>바깥 패드</small></dt><dd><b class="wire-h">SENSE HI</b></dd></div>
+            <div><dt>V2 <small>바깥 패드</small></dt><dd><b class="wire-l">SENSE LO</b></dd></div>
+          </dl>
+        </div>
+        <div class="resistance-wiring fp-sequence">
+          <strong>실측 순서</strong>
+          <ol>
+            <li>OUTPUT OFF 확인, 원래 단자·Sense 설정 기록</li>
+            <li>출력 OFF 상태에서 FRONT 단자 선택, 전압 단위 VOLT 확인</li>
+            <li>0 A → (+I, −I) × 반복 → 0 A</li>
+            <li>항상 0 A · OUTPUT OFF 확인</li>
+            <li>OFF 확인 후 2-wire(RSEN OFF) · 원래 단자로 복귀</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="panel fp-devices" aria-labelledby="fp-devices-heading">
+        <div class="resistance-panel-heading">
+          <h2 id="fp-devices-heading">소자 목록</h2>
+          <div class="fp-run-actions">
+            <span id="fp-devices-count" class="fp-devices-count" role="status"></span>
+            <button class="button resistance-download" type="button" id="fp-devices-edit" aria-expanded="false" aria-controls="fp-devices-editor">편집</button>
+          </div>
+        </div>
+        <div class="resistance-table-scroll">
+          <table class="fp-devices-table" aria-labelledby="fp-devices-heading">
+            <thead><tr>
+              <th scope="col">#</th><th scope="col">시료</th><th scope="col">4단자</th><th scope="col">2단자</th>
+              <th scope="col" class="resistance-table-value">R 4단자</th><th scope="col" class="resistance-table-value">R 2단자</th>
+            </tr></thead>
+            <tbody id="fp-devices"><tr><td colspan="6" class="resistance-empty">기록을 불러오는 중…</td></tr></tbody>
+          </table>
+        </div>
+        <div id="fp-devices-editor" class="fp-devices-editor" hidden>
+          <label class="resistance-field">
+            <span>소자 이름 <small>한 줄에 하나 · 최대 30개 · 이 브라우저에 저장</small></span>
+            <textarea id="fp-devices-text" rows="8" spellcheck="false" autocomplete="off"></textarea>
+          </label>
+          <div class="fp-devices-editor-actions">
+            <button class="button primary" type="button" id="fp-devices-save">저장</button>
+            <button class="button" type="button" id="fp-devices-cancel">취소</button>
+            <button class="text-button" type="button" id="fp-devices-default">기본 7개로 되돌리기</button>
+          </div>
+        </div>
+        <p class="resistance-help fp-folder">이름을 누르면 시료 이름 칸에 들어갑니다 · R을 누르면 그 측정을 엽니다 · ✅ 경고 없는 실측 · ⚠ 경고 있는 실측뿐 · ⬜ 없음 · R은 100 nA 값 (없으면 표시한 전류)</p>
+      </section>
+
+      <section class="panel fp-result" id="fp-result" aria-labelledby="fp-result-heading" aria-busy="false">
+        <div class="resistance-panel-heading">
+          <h2 id="fp-result-heading">결과</h2>
+          <div class="fp-tags">
+            <span id="fp-result-kind" class="resistance-result-mode" hidden></span>
+            <span id="fp-result-mode" class="resistance-result-mode" hidden></span>
+            <span id="fp-result-status" class="status-pill idle" hidden></span>
+          </div>
+        </div>
+        <div id="fp-progress" class="fp-progress" hidden>
+          <div class="fp-progress-track"><i id="fp-progress-bar"></i></div>
+          <span id="fp-progress-text">—</span>
+        </div>
+        <div class="resistance-readout fp-readout">
+          <div class="resistance-readout-label" id="fp-readout-label">저항</div>
+          <div class="resistance-reading"><span id="fp-value">—</span> <span id="fp-unit">Ω</span></div>
+          <p id="fp-readout-note">측정을 시작하거나 아래 기록에서 실행을 선택하세요.</p>
+        </div>
+        <div class="resistance-table-scroll">
+          <table class="fp-results-table" aria-label="전류별 결과">
+            <thead><tr>
+              <th scope="col">전류</th><th scope="col" class="resistance-table-value">R</th>
+              <th scope="col" class="resistance-table-value">쌍별 R</th><th scope="col" class="resistance-table-value">편차</th>
+              <th scope="col" class="resistance-table-value">V₊</th><th scope="col" class="resistance-table-value">V₋</th>
+              <th scope="col" class="resistance-table-value">오프셋</th><th scope="col">V limit</th>
+            </tr></thead>
+            <tbody id="fp-results"><tr><td colspan="8" class="resistance-empty">결과가 없습니다.</td></tr></tbody>
+          </table>
+        </div>
+        <p id="fp-zero" class="fp-line" hidden></p>
+        <p id="fp-compare" class="fp-line" hidden></p>
+        <ul id="fp-warnings" class="fp-warnings" hidden></ul>
+        <p id="fp-run-error" class="resistance-error fp-run-error" hidden></p>
+        <figure class="fp-chart-frame">
+          <figcaption>V–I <small>점: 각 판독 (같은 설정 전류는 같은 세로선) · 점선: −I와 +I 평균을 잇는 선, 기울기 = R</small></figcaption>
+          <canvas id="fp-chart" role="img" aria-label="전압-전류 측정점 그래프"></canvas>
+        </figure>
+        <dl id="fp-instrument" class="fp-instrument" hidden></dl>
+        <details class="fp-details">
+          <summary>단계별 측정값 <span id="fp-step-count" class="subtle"></span></summary>
+          <div class="resistance-table-scroll">
+            <table aria-label="단계별 측정값">
+              <thead><tr><th scope="col">#</th><th scope="col">단계</th><th scope="col" class="resistance-table-value">설정 전류</th>
+                <th scope="col" class="resistance-table-value">V 평균</th><th scope="col" class="resistance-table-value">I 평균 (readback)</th>
+                <th scope="col" class="resistance-table-value">판독</th><th scope="col">limit</th></tr></thead>
+              <tbody id="fp-steps"><tr><td colspan="7" class="resistance-empty">측정 단계가 없습니다.</td></tr></tbody>
+            </table>
+          </div>
+        </details>
+        <details class="fp-details">
+          <summary>측정 로그 <span id="fp-log-count" class="subtle"></span></summary>
+          <ol id="fp-log" class="fp-log"></ol>
+        </details>
+      </section>
+
+      <section class="panel fp-runs" aria-labelledby="fp-runs-heading">
+        <div class="resistance-panel-heading">
+          <h2 id="fp-runs-heading">측정 기록</h2>
+          <div class="fp-run-actions">
+            <a class="button resistance-download" id="fp-run-csv" href="#" aria-disabled="true">선택 실행 CSV</a>
+            <a class="button resistance-download" id="fp-summary-csv" href="/api/four-point/runs.csv" download>전체 요약 CSV</a>
+            <button class="button resistance-download" type="button" id="fp-open-folder" disabled>폴더 열기</button>
+            <button class="button resistance-download" type="button" id="fp-reload">새로고침</button>
+          </div>
+        </div>
+        <div class="resistance-table-scroll fp-runs-scroll">
+          <table aria-labelledby="fp-runs-heading">
+            <thead><tr><th scope="col">시작</th><th scope="col">시료</th><th scope="col">방식</th>
+              <th scope="col" class="resistance-table-value">R (전류별)</th><th scope="col">상태</th></tr></thead>
+            <tbody id="fp-runs"><tr><td colspan="5" class="resistance-empty">기록을 불러오는 중…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="resistance-help fp-folder">저장 폴더 · <code id="fp-folder">—</code></p>
+        <p id="fp-runs-feedback" class="resistance-help fp-folder" role="status" hidden></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

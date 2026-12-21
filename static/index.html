@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#020604">
+  <title>LGAD · Measurement Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/measurement-celebration.js" defer></script>
+  <script src="/cv-overlay.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body class="matrix-page">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="wordmark">LGAD <span>/</span> <strong>MEASUREMENT STUDIO</strong><span class="version">LOCAL</span></div>
+      <div class="topbar-right"><span id="server-indicator" class="connection"><i></i>Connecting to server</span><span class="date" id="today"></span></div>
+    </header>
+    <nav class="workspace-tabs" aria-label="Measurement workspaces"><a href="/" class="active" aria-current="page">Matrix</a><a href="/single-pad">Single pad</a><a href="/resistance">Resistance</a><a href="/four-point.html">4-point</a><a href="/analysis">Results analysis</a></nav>
+    <main id="measurement" class="measurement-main">
+      <section class="measurement-toolbar" aria-label="Measurement setup">
+        <div class="measurement-title">
+          <h1>Matrix measurement</h1>
+          <div class="source-control">
+            <label for="mode">Environment</label>
+            <select id="mode" name="mode" aria-describedby="mode-caption"><option value="simulation">Simulation</option><option value="hardware">Hardware</option></select>
+            <span id="mode-caption">Simulation · no instrument output</span>
+          </div>
+        </div>
+        <nav class="measurement-shortcuts" aria-label="Matrix measurement sections">
+          <a href="#measurement-actions">Run controls</a>
+          <a href="#instrument-connections">Instruments</a>
+          <a href="#measurement-settings">Run details</a>
+          <a href="#screening-results" id="screening-shortcut" hidden>Row / column screening</a>
+          <a href="#channel-selection">Channels</a>
+          <a href="#system-log">System log</a>
+        </nav>
+      </section>
+      <div id="hardware-notice" class="notice" role="status" hidden></div>
+      <section class="metrics" aria-label="Measurement progress">
+        <div class="metric"><span class="metric-label">ACTIVE CHANNEL</span><div id="active-channel" class="metric-number">—<span> / 256</span></div></div>
+        <div class="metric"><span class="metric-label">BIAS VOLTAGE</span><div class="metric-number"><span id="live-voltage">—</span><small> V</small></div></div>
+        <div class="metric"><span class="metric-label">SWEEP PROGRESS</span><div class="metric-number"><span id="point-progress">0</span><small id="point-total"> / — points</small></div></div>
+        <div class="metric"><span class="metric-label">ELAPSED TIME</span><div class="metric-number" id="elapsed">00:00<small> min:sec</small></div></div>
+      </section>
+      <div class="dashboard">
+        <div class="measurement-sidebar">
+          <section id="measurement-actions" class="run-controls panel" aria-label="Run controls" tabindex="-1">
+            <div class="run-description" role="status"><span class="status-dot" id="run-dot" aria-hidden="true"></span><div><strong id="run-message">Ready to measure</strong><span id="run-detail">Simulation · no instrument output</span></div></div>
+            <div class="run-actions">
+              <button id="start-button" type="submit" form="measurement-form" class="button primary" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6z"/></svg><span id="start-label">Start simulation</span></button>
+              <button id="stop-button" type="button" class="button stop" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1"/></svg><span id="stop-label">Stop measurement</span></button>
+            </div>
+            <label class="check-row celebration-toggle"><input type="checkbox" id="completion-celebration"><span>Completion fireworks</span></label>
+            <div class="progress-track" aria-hidden="true"><div id="run-progress-bar"></div></div>
+          </section>
+          <section id="instrument-connections" class="settings panel" aria-labelledby="instruments-title" tabindex="-1">
+            <div class="panel-heading"><h2 id="instruments-title">Instrument connections</h2><span class="badge muted" id="instrument-mode">Simulation</span></div>
+            <div class="form-section instruments-section">
+              <div id="smu-field" class="resource-field">
+                <label for="smu_resource">SMU <span id="smu-device-status" class="device-state">Unchecked</span></label>
+                <div class="resource-input"><input id="smu_resource" name="smu_resource" form="measurement-form" value="GPIB0::18::INSTR" placeholder="Automatic discovery"><button type="button" class="icon-button discover" form="measurement-form" data-instrument="smu" aria-label="Find SMU" title="Find SMU">Find</button></div>
+              </div>
+              <div id="lcr-field" class="resource-field" hidden>
+                <label for="lcr_resource">LCR meter <span id="lcr-device-status" class="device-state">Unchecked</span></label>
+                <div class="resource-input"><input id="lcr_resource" name="lcr_resource" form="measurement-form" value="GPIB0::10::INSTR" placeholder="Automatic discovery"><button type="button" class="icon-button discover" form="measurement-form" data-instrument="lcr" aria-label="Find LCR meter" title="Find LCR meter">Find</button></div>
+              </div>
+              <label class="check-row pau-check"><input type="checkbox" id="pau_enabled" name="pau_enabled" form="measurement-form" checked><span>Enable PAU <span class="subtle">Keithley 6487</span></span><span id="pau-device-status" class="device-state">Unchecked</span></label>
+              <div class="resource-input"><input id="pau_resource" name="pau_resource" form="measurement-form" aria-label="PAU VISA resource" value="GPIB0::23::INSTR" placeholder="PAU VISA resource"><button type="button" class="icon-button discover" form="measurement-form" data-instrument="pau" aria-label="Find PAU" title="Find PAU">Find</button></div>
+              <div class="matrix-connection">
+                <label for="matrix_uri">Switching matrix address</label><input id="matrix_uri" name="matrix_uri" form="measurement-form" value="ws://swmgate:8765" spellcheck="false">
+                <div class="device-line"><span><i class="state-dot" id="gateway-dot"></i>Gateway <b id="gateway-status">Unchecked</b></span><span><i class="state-dot" id="pico-dot"></i>Pico <b id="pico-status">Unchecked</b></span><button type="button" id="check-matrix" class="text-button" aria-label="Check matrix connection">Check</button><button type="button" id="reset-matrix" class="text-button" aria-label="Reset switching matrix">Reset</button></div>
+              </div>
+            </div>
+          </section>
+          <section id="measurement-settings" class="settings panel" aria-labelledby="settings-title" tabindex="-1">
+            <div class="panel-heading"><h2 id="settings-title">Run details</h2></div>
+            <form id="measurement-form">
+              <section class="form-section measurement-identity run-identity" aria-labelledby="identity-title">
+                <h3 id="identity-title" class="section-label">Sample and saving</h3>
+                <div class="field-pair identity-fields">
+                  <label>Measurement campaign<input id="campaign" name="campaign" value="LGADtest" maxlength="100" autocomplete="off" required></label>
+                  <label>Sensor name<input id="sensor_name" name="sensor_name" value="test_LC2" required maxlength="80" autocomplete="off"></label>
+                </div>
+                <div class="output-section">
+                  <label class="field-label" for="result_path">Result directory</label>
+                  <div class="resource-input">
+                    <input id="result_path" name="result_path" value="" placeholder="Server default result directory" spellcheck="false" aria-describedby="output-preview">
+                    <button id="open-result-directory" class="icon-button" type="button" aria-label="Open result directory" disabled>Open folder</button>
+                  </div>
+                  <p class="field-help" id="output-preview">Hardware results are grouped by date and sensor.</p>
+                  <div id="run-output" class="measurement-output" hidden>
+                    <div><span id="run-output-label" class="field-label">Last run folder</span><code id="run-output-path"></code></div>
+                    <button id="open-run-folder" class="icon-button" type="button" disabled>Open run folder</button>
+                  </div>
+                </div>
+              </section>
+              <section class="form-section measurement-conditions" aria-labelledby="conditions-title">
+                <h3 id="conditions-title" class="section-label">Measurement conditions</h3>
+                <fieldset class="kind-tabs"><legend class="sr-only">Measurement type</legend><label><input type="radio" name="kind" value="IV" checked><span>I–V <small>Current</small></span></label><label><input type="radio" name="kind" value="CV"><span>C–V <small>Capacitance</small></span></label></fieldset>
+                <label class="wide-field qc-profile-field">Sweep profile<select id="sweep_profile" aria-label="Sweep profile"><option value="manual">Manual</option><option value="qc" selected>QC preset</option></select></label>
+                <div id="qc-fields" class="qc-settings" hidden>
+                  <p class="field-help">Enter positive sensor-reference voltage magnitudes. The QC preset controls the voltage schedule and timing.</p>
+                  <div class="field-pair"><label id="qc-ugl-field">|Ugl| <span class="unit">V</span><input id="qc_ugl" aria-label="Gain-layer depletion voltage magnitude" type="number" min="0.001" max="1000" step="any" placeholder="Required for C–V"></label><label>|Ufd| <span class="unit">V</span><input id="qc_ufd" aria-label="Full-depletion voltage magnitude" type="number" min="0.001" max="1000" step="any" placeholder="Sensor reference"></label></div>
+                  <label id="qc-ubd-field" class="wide-field">|Ubd| <span class="unit">V</span><input id="qc_ubd" aria-label="Breakdown voltage magnitude" type="number" min="0.001" max="1000" step="any" placeholder="Required for I–V"></label>
+                  <p id="qc-cv-help" class="field-help" hidden>QC C–V uses 10 kHz, Cp–Rp, and an AC level below 0.6 V.</p>
+                  <p class="field-help">Physical grounding and the Cf check must be verified separately. Selecting this preset does not validate either.</p>
+                  <div id="qc-plan-status" class="qc-plan-status" role="status">Enter sensor references to preview the QC schedule.</div>
+                  <div class="qc-schedule-wrap"><table class="qc-schedule"><thead><tr><th>Segment</th><th>Range (V)</th><th>Step (V)</th><th>Settle (s)</th><th>Command rate cap (V/s)</th></tr></thead><tbody id="qc-schedule-body"></tbody></table></div>
+                  <p id="qc-reference" class="field-help"></p>
+                </div>
+                <div class="field-pair" id="voltage-range-fields"><label>Start voltage <span class="unit">V</span><input type="number" id="start_voltage" name="start_voltage" value="0" step="0.1" max="0" min="-1000" required></label><label>End voltage <span class="unit">V</span><input type="number" id="end_voltage" name="end_voltage" value="-100" step="0.1" max="0" min="-1000" required></label></div>
+                <div class="field-pair"><label id="voltage-step-field">Voltage step <span class="unit">V</span><input type="number" id="voltage_step" name="voltage_step" value="1" step="0.1" min="0.1" max="1000" required></label><label id="compliance-field">Compliance <span class="unit">A</span><input id="current_compliance" name="current_compliance" value="1e-3" inputmode="decimal" required></label><label id="cv-compliance-field" hidden>6487 current limit<select id="cv_current_compliance" name="cv_current_compliance" aria-label="6487 current limit"><option value="">Select valid limit</option><option value="0.000025" selected>25 µA</option><option value="0.00025">250 µA</option><option value="0.0025">2.5 mA</option><option value="0.025">25 mA · ≤10 V</option></select></label></div>
+                <div id="cv-fields" hidden>
+                  <div class="field-pair"><label>AC level <span class="unit">V</span><input type="number" id="ac_level" name="ac_level" value="0.1" step="0.001" min="0.001" max="10"></label><label>Frequency <span class="unit">Hz</span><input type="number" id="frequency" name="frequency" value="10000" min="1" max="10000000"></label></div>
+                  <label class="wide-field">C–V acquisition<select id="cv_acquisition" name="cv_acquisition" aria-label="C–V acquisition"><option value="sweep">Voltage sweep</option><option value="stability">Fixed-bias stability comparison</option></select></label>
+                  <div id="cv-sweep-controls">
+                    <div class="field-pair"><label>LCR speed<select id="lcr_speed" name="lcr_speed" aria-label="LCR speed"><option value="FAST">FAST</option><option value="MED" selected>MED</option><option value="SLOW">SLOW</option></select></label><label>Extra settling <span class="unit">s</span><input type="number" id="settle_time" name="settle_time" aria-label="Extra settling in seconds" value="0.5" min="0" max="60" step="0.1"></label></div>
+                    <label class="wide-field">Valid readings per voltage<input type="number" id="iterations" name="iterations" aria-label="Valid readings per voltage" value="1" min="1" max="100" step="1"></label>
+                    <p class="field-help">Stores the mean of the requested valid readings. Retries do not count as averaging.</p>
+                  </div>
+                  <div id="cv-stability-controls" hidden>
+                    <label class="wide-field">Hold voltages <span class="unit">V</span><input id="cv_hold_voltages" name="cv_hold_voltages" aria-label="Hold voltages in volts" value="-40, -50, -60" spellcheck="false" aria-describedby="cv-hold-help"></label>
+                    <p id="cv-hold-help" class="field-help">Comma-separated negative voltages. Select one pixel for all comparison conditions.</p>
+                    <div class="field-pair"><label>Points per hold<input type="number" id="cv_hold_readings" name="cv_hold_readings" aria-label="Points per hold" value="30" min="2" max="1000" step="1"></label><label>Between-point delay <span class="unit">s</span><input type="number" id="cv_hold_interval" name="cv_hold_interval" aria-label="Delay between points in seconds" value="0.1" min="0" max="60" step="0.1"></label></div>
+                    <label class="wide-field">Valid readings in average<input type="number" id="cv_average_samples" name="cv_average_samples" aria-label="Valid readings in average" value="10" min="1" max="100" step="1"></label>
+                    <div class="cv-profile-list" aria-label="Independent comparison conditions"><span><i class="cv-profile-swatch baseline"></i>Baseline · MED · 1 reading</span><span><i class="cv-profile-swatch slow"></i>SLOW · 1 reading</span><span><i class="cv-profile-swatch settled"></i>MED · extra 0.5 s · 1 reading</span><span><i class="cv-profile-swatch averaged"></i>MED · averaged valid readings</span></div>
+                    <p class="field-help">Each condition approaches each hold voltage from 0 V. Raw readings and time after the bias command are saved.</p>
+                    <p id="cv-selection-notice" class="cv-selection-notice" role="status" hidden>Select exactly one pixel in Pixel mode.</p>
+                  </div>
+                  <input type="hidden" id="cv_calibration_status" name="cv_calibration_status" value="unverified">
+                  <p class="cv-calibration-note">Calibration not validated · compensation state is not assumed to be disabled.</p>
+                </div>
+                <label class="check-row" id="return-sweep-field"><input type="checkbox" id="return_sweep" name="return_sweep"><span>Measure return sweep to 0 V</span></label>
+                <p id="sweep-summary" class="field-help">101 points · 0 → −100 V</p>
+              </section>
+            </form>
+          </section>
+        </div>
+
+        <div class="workspace">
+          <div class="workspace-top">
+            <section id="channel-selection" class="channel-panel panel" aria-labelledby="channels-title" tabindex="-1">
+              <div class="panel-heading"><div><h2 id="channels-title">Channel matrix</h2><p>16 × 16 switching matrix</p></div><span class="badge teal" id="selected-count">1 selected</span></div>
+              <div class="matrix-toolbar"><div class="segmented" role="group" aria-label="Channel selection mode"><button type="button" data-selection="channel" class="selected">Pixel</button><button type="button" data-selection="row">Row</button><button type="button" data-selection="column">Column</button><button type="button" data-selection="screening">Row + column</button></div><div><button type="button" id="select-all" class="text-button">All</button><span class="divider">/</span><button type="button" id="clear-all" class="text-button">Clear</button></div></div>
+              <div id="screening-selection-help" class="screening-selection-help" hidden>
+                <p>32 group measurements: all 16 rows, then all 16 columns. Each group connects 16 channels.</p>
+                <label class="wide-field" id="screening-current-field">Selected-COM current channel<select id="screening_current_channel" name="screening_current_channel" form="measurement-form" aria-label="Selected-COM current channel"><option value="unassigned">Select the wired current channel</option><option value="pau">PAU current</option><option value="smu">SMU current</option></select></label>
+                <p id="screening-current-help" class="field-help">Select the instrument that reads the selected COM path. The choice is saved with the screening result.</p>
+              </div>
+              <div class="matrix-wrap"><div class="channel-grid" id="channel-grid" aria-label="256 measurement channels"></div></div>
+              <div class="matrix-legend"><span><i class="legend-cell"></i>Unselected</span><span><i class="legend-cell selected"></i>Selected</span><span><i class="legend-cell measuring"></i>Measuring</span><span><i class="legend-cell complete">✓</i>Complete</span></div>
+              <div class="target-summary"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span id="target-summary">A00 · 1 channel selected</span></div>
+            </section>
+            <section id="plots-panel" class="plots-panel panel">
+              <div class="panel-heading"><div><h2>Measurement curves</h2><p id="plot-subtitle">Current–voltage characteristics</p></div><span id="plot-live" class="live-label" hidden><i></i>LIVE</span></div>
+              <div id="stability-chart-controls" class="stability-chart-controls" hidden><label for="stability-voltage-view">Hold voltage</label><select id="stability-voltage-view"><option value="active">Current hold</option><option value="all">All holds</option></select><span id="stability-current-condition" class="subtle"></span></div>
+              <div id="stability-legend" class="stability-legend" aria-label="Stability comparison curves" hidden></div>
+              <div class="plot-title" id="plot-a-heading"><span><i class="plot-key cyan"></i><b id="plot-a-title">SMU current</b></span><span id="plot-a-value">— µA</span><span id="inverse-readout" hidden><span><i class="plot-key inverse"></i><b>1/C²</b></span><span id="plot-inverse-value">— pF⁻²</span></span></div><div class="chart-wrap"><canvas id="plot-a" aria-label="Live SMU current chart (µA)" role="img"></canvas><span class="chart-empty" id="chart-empty">Data appears when a measurement starts.</span></div>
+              <div class="plot-title second"><span><i class="plot-key amber"></i><b id="plot-b-title">PAU current</b></span><span id="plot-b-value">— µA</span></div><div class="chart-wrap"><canvas id="plot-b" aria-label="Live PAU current chart (µA)" role="img"></canvas></div>
+              <div class="plot-footer"><label class="check-row" id="log-scale-field"><input type="checkbox" id="log-scale" checked><span>Log Y <span class="subtle">(absolute values)</span></span></label><span id="stability-y-note" class="subtle" hidden>Linear Y · signed readings</span><span id="bias-axis-label" class="subtle">Bias voltage / V</span></div>
+            </section>
+          </div>
+          <section id="screening-results" class="panel screening-results" tabindex="-1" hidden>
+            <div class="panel-heading"><div><h2>Row / column screening</h2><p id="screening-subtitle">Measured groups and inferred suspect scores</p></div><span id="screening-environment" class="badge muted"></span></div>
+            <div class="screening-controls screening-source-controls"><label for="screening-source">Saved group scan</label><select id="screening-source" aria-label="Screening saved group scan"><option value="">No group scans yet</option></select><label id="screening-view-label" for="screening-view">View<select id="screening-view" aria-label="Screening analysis view"><option value="vgl">Vgl distribution</option><option value="bias">Capacitance at bias</option></select></label><button id="screening-update" class="icon-button" type="button">Update view</button></div>
+            <div id="screening-bias-controls" class="screening-controls"><label for="screening-voltage">Commanded bias (V)</label><input id="screening-voltage" type="number" max="0" step="any" value="-50" aria-label="Screening comparison commanded bias"><span id="screening-bias-readout" class="subtle"></span></div>
+            <p id="screening-status" class="screening-status" role="status">The group comparison appears after a screening run finishes.</p>
+            <div class="screening-summary"><span id="screening-row-count">Rows: — / 16</span><span id="screening-column-count">Columns: — / 16</span><span id="screening-metric">—</span></div>
+            <div class="screening-analysis-grid"><div class="screening-group-plot"><h3 id="screening-group-title">Measured row / column groups</h3><canvas id="screening-group-chart" role="img" aria-label="Measured row and column group values"></canvas><p class="field-help"><span class="screening-row-key">━━ Rows A–P</span> · <span class="screening-column-key">━━ Columns 00–15</span><span id="screening-fit-legend" hidden> · Filled: valid · Hollow: provisional · Gaps: unavailable</span></p><div id="screening-vgl-distributions" class="screening-vgl-distributions" hidden><div><h4 class="screening-row-key">Row Vgl distribution</h4><p id="screening-row-stat" class="field-help">No row fits</p><canvas id="screening-row-histogram" role="img" aria-label="Effective row Vgl distribution"></canvas></div><div><h4 class="screening-column-key">Column Vgl distribution</h4><p id="screening-column-stat" class="field-help">No column fits</p><canvas id="screening-column-histogram" role="img" aria-label="Effective column Vgl distribution"></canvas></div></div></div><div class="screening-score-panel"><h3><span id="screening-map-title">Suspect score</span> <span id="screening-map-badge" class="badge muted">INFERRED</span></h3><div id="screening-score-map" class="screening-score-map" role="img" aria-label="Inferred suspect score from measured row and column groups"></div><p id="screening-map-scale" class="field-help" hidden></p><p id="screening-score-detail" class="field-help">Select a map cell to inspect its row and column projections.</p></div></div>
+            <p class="screening-limit-note">This is not an individual-pad uniformity map. Different pad patterns can produce the same row and column sums.</p>
+            <p id="screening-identifiability" class="field-help screening-identifiability"></p><div id="screening-warnings" class="screening-warnings"></div>
+            <details class="screening-group-details"><summary>Measured group values and fit quality</summary><div class="table-scroll"><table><thead><tr><th>Group</th><th id="screening-table-bias">Commanded bias (V)</th><th id="screening-value-heading">Value</th><th id="screening-table-ratio">Relative to median</th><th>Curve points</th></tr></thead><tbody id="screening-group-values"></tbody></table></div></details>
+          </section>
+          <section id="system-log" class="log-panel panel" aria-labelledby="log-title" tabindex="-1"><div class="panel-heading"><h2 id="log-title">System log <span id="log-count">0</span></h2><button type="button" id="copy-log" class="text-button" aria-label="Copy system log">Copy</button></div><div id="status-log" class="status-log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"><div class="log-placeholder">Measurement and connection events appear here.</div></div></section>
+        </div>
+      </div>
+      <section id="results" class="results-panel panel"><div class="panel-heading"><div><h2>Recent results</h2><p>Measurement data and run history</p></div><span id="result-count" class="badge muted">0 sessions</span></div><div class="table-scroll"><table><thead><tr><th>Sensor / measurement</th><th>Environment</th><th>Channels</th><th>Data points</th><th>Status</th><th>Started</th><th class="align-right">Export</th></tr></thead><tbody id="results-body"><tr><td colspan="7" class="empty-results">No saved measurements. Start your first run.</td></tr></tbody></table></div></section>
+      <footer class="page-footer"><span><strong>LGAD</strong> Measurement Studio</span><span>Local measurement workspace <span class="footer-dot">·</span> KNU</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="alert" hidden></div>
+</body>
+</html>

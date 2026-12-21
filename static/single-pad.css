@@ -1,0 +1,105 @@
+.single-pad-layout {
+  display:grid;
+  grid-template-columns:minmax(315px,380px) minmax(0,1fr);
+  gap:16px;
+  align-items:start;
+}
+.single-pad-layout .identity-fields {
+  grid-template-columns:minmax(0,2fr) minmax(75px,1fr);
+}
+.single-pad-layout #campaign {margin-bottom:12px}
+.single-pad-layout .field-pair select {margin-top:5px}
+.single-pad-layout #lcr_speed {margin-bottom:5px}
+.single-pad-layout .sweep-settings .check-row {align-items:flex-start}
+.single-pad-layout .sweep-settings .check-row input {margin-top:3px}
+.single-pad-layout .plan-invalid {color:var(--red)}
+.acquisition-settings {
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid var(--border-soft);
+}
+.acquisition-settings summary {
+  font-size:12px;
+  color:var(--ink);
+  cursor:pointer;
+}
+.acquisition-settings summary .field-help {
+  display:block;
+  margin:3px 0 0 14px;
+}
+.acquisition-settings[open] summary {margin-bottom:9px}
+.acquisition-settings .field-pair:last-child {margin-bottom:0}
+.timing-presets {display:flex;gap:8px;margin:0 0 10px}
+.timing-presets .text-button {
+  border:1px solid var(--line);
+  border-radius:3px;
+  padding:5px 9px;
+  font-size:11px;
+}
+.timing-presets .selected {color:var(--teal);background:var(--teal-soft)}
+.single-pad-workspace {
+  --single-pad-chart-height:285px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:16px;
+}
+.single-pad-instruments {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  gap:14px;
+  padding-top:12px;
+}
+.single-pad-instruments .resource-field {margin:0;min-width:0}
+.single-pad-instruments .instrument-label {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px 8px;
+  margin-bottom:6px;
+  color:#add8ba;
+  font-size:12px;
+}
+.single-pad-instruments .pau-check,
+.single-pad-instruments .check-row {margin:0}
+.single-pad-instruments .device-error {color:var(--red)}
+.single-pad-instruments .resource-input {min-width:0}
+.single-pad-layout .plots-panel {display:block;grid-row:auto}
+.single-pad-charts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.one-plot .single-pad-charts {grid-template-columns:minmax(0,1fr)}
+.single-pad-charts>div+div {border-left:1px solid var(--border-soft)}
+.single-pad-page .plot-key.inverse-c2 {width:15px;height:0;border-radius:0;border-top:2px dashed #c7ff68}
+.single-pad-page .cv-plot-values {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 12px}
+.single-pad-page #inverse-c2-readout {display:inline-flex;align-items:center;gap:5px;color:#c7ff68}
+.single-pad-page .cv-overlay .plot-title {min-height:38px;flex-wrap:wrap}
+.single-pad-layout .single-pad-charts .chart-wrap,
+.single-pad-layout .single-pad-charts canvas {
+  height:var(--single-pad-chart-height);
+  min-height:var(--single-pad-chart-height);
+  max-height:var(--single-pad-chart-height);
+}
+.single-pad-layout .plot-title {font-size:12px}
+.single-pad-layout .plot-footer .check-row {font-size:11px}
+.single-pad-layout .plot-footer .subtle {font-size:10px}
+.single-pad-layout .chart-empty {font-size:11px;text-align:center;padding:14px 18px}
+.sweep-preview-panel {padding:12px 18px}
+.sweep-preview-panel summary {cursor:pointer;font-size:12px;font-weight:600}
+.sweep-preview {height:100px;min-width:0;margin-top:12px}
+.sweep-preview canvas {display:block;width:100%;height:100%}
+.sweep-preview-footer {display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
+.single-pad-page :is(.acquisition-settings,.sweep-preview-panel) summary:focus-visible {
+  outline:2px solid var(--teal);
+  outline-offset:3px;
+}
+
+@media(max-width:1080px) {
+  .single-pad-charts {grid-template-columns:minmax(0,1fr)}
+  .single-pad-charts>div+div {border-left:0;border-top:1px solid var(--border-soft);padding-top:8px}
+}
+@media(max-width:760px) {
+  .single-pad-layout {grid-template-columns:minmax(0,1fr);gap:14px}
+  .single-pad-workspace {gap:14px}
+}
+@media(max-width:680px) {
+  .single-pad-workspace {--single-pad-chart-height:240px}
+}
